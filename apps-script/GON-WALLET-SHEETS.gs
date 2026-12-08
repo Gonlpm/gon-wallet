@@ -17,7 +17,7 @@ const GONW = {
   SPREADSHEET_ID: '1AFGqDAqmF-n8I3VY8MjYh2eMBZvwfmcZCuW28soxCrI',
   ADMIN_EMAIL: 'gonlpmlop@gmail.com',
   SHEETS: {
-    CLIENTES: ['ID usuario', 'Nombre completo', 'Teléfono', 'Fecha de alta'],
+    CLIENTES: ['ID usuario', 'Correo electrónico', 'Nombre completo', 'Teléfono', 'Fecha de alta'],
     SALDOS: ['ID cuenta', 'Tipo de cuenta', 'Titular', 'ID usuario', 'ID negocio', 'Saldo (€)', 'Fecha de creación'],
     MOVIMIENTOS: ['ID movimiento', 'Fecha', 'Tipo', 'Importe (€)', 'Desde', 'Hacia', 'Concepto', 'Referencia', 'Creado por'],
     NEGOCIOS: ['ID negocio', 'Nombre', 'Activo', 'Fecha de alta'],
@@ -88,7 +88,7 @@ function sincronizarGonWallet() {
   const isAdmin = gonwRequest_('/rest/v1/rpc/wallet_is_admin', 'post', {}, token);
   if (isAdmin !== true) throw new Error('La cuenta ha iniciado sesión, pero todavía no tiene permisos de administrador.');
 
-  const profiles = gonwGet_('wallet_profiles?select=user_id,full_name,phone,created_at&order=created_at.desc', token);
+  const profiles = gonwGet_('wallet_profiles?select=user_id,email,full_name,phone,created_at&order=created_at.desc', token);
   const accounts = gonwGet_('wallet_accounts?select=id,owner_user_id,business_id,balance,created_at&order=created_at.desc', token);
   const transactions = gonwGet_('wallet_transactions?select=id,from_account_id,to_account_id,amount,kind,reference,description,created_by,created_at&order=created_at.desc', token);
   const businesses = gonwGet_('wallet_businesses?select=id,name,active,created_at&order=name.asc', token);
@@ -102,7 +102,7 @@ function sincronizarGonWallet() {
   accounts.forEach(x => accountById[x.id] = x);
 
   const clientsRows = profiles.map(x => [
-    x.user_id, x.full_name || '', x.phone || '', gonwDate_(x.created_at)
+    x.user_id, x.email || '', x.full_name || '', x.phone || '', gonwDate_(x.created_at)
   ]);
 
   const balancesRows = accounts.map(x => {
@@ -163,7 +163,7 @@ function sincronizarGonWallet() {
   gonwWrite_(ss, 'CONFIGURACIÓN', settingsRows);
 
   const config = ss.getSheetByName('CONFIGURACIÓN');
-  config.getRange(2, 2).setNumberFormat('dd/mm/yyyy hh:mm:ss');
+  config.getRange(4, 2).setNumberFormat('dd/mm/yyyy hh:mm:ss');
   config.getRange(7, 2).setNumberFormat('#,##0.00 €');
   const saldo = ss.getSheetByName('SALDOS');
   if (balancesRows.length) saldo.getRange(2, 6, balancesRows.length, 1).setNumberFormat('#,##0.00 €');
